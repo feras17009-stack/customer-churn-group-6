@@ -12,7 +12,7 @@ Streamlit uses **freeze-v2**, a log-odds blend of **75% Random Forest** and **25
 
 [Full training-fold comparison](results/joint-target-tuning.json) · [Adopted decision](models/freeze-v2/decision.json) · [Original XGBoost holdout evaluation](results/test_metrics.json)
 
-The original holdout figures, study report, pitch and tutorial document **freeze-v1**. TabPFN-3.5 is available for local research using a separately obtained checkpoint. [TabPFN-3.5 license](https://huggingface.co/Prior-Labs/tabpfn_3_5/blob/main/LICENSE)
+The [final report and presentation](reports/) describe the adopted outreach model, its development results and the XGBoost baseline. The original holdout figures and tutorial document the XGBoost baseline. TabPFN-3.5 is available for local research using a separately obtained checkpoint. [TabPFN-3.5 license](https://huggingface.co/Prior-Labs/tabpfn_3_5/blob/main/LICENSE)
 
 ## Setup and fixture checks
 
