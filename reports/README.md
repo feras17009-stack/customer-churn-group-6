@@ -1,6 +1,7 @@
-# Reports
+# Final submission
 
-- [Group 6 final report (Word)](churn_study_methods.docx)
-- [Group 6 final presentation (PowerPoint)](churn_project_pitch.pptx)
+- [Final report in the SIC Word template](churn_study_methods.docx)
+- [Final presentation in the SIC PowerPoint template](churn_project_pitch.pptx)
+- [Team work breakdown](group6_work_breakdown.xlsx)
 
-Both files document the outreach model and the XGBoost baseline. Slide 8 shows the XGBoost reliability diagram before and after sigmoid calibration.
+The report and presentation describe the F1-selected Random Forest, the 75/25 blend calibration experiment, and the historical XGBoost holdout. Slide 8 shows the forest reliability diagram. Page 6 of the report shows both finalists before and after sigmoid. The worked Streamlit example uses the same fictional customer as the tutorial. [Selection and calibration results](../results/f1-selection/report.json) · [Tutorial](../notebooks/tutorial.ipynb)

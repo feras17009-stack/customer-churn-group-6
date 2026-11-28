@@ -16,7 +16,7 @@ from sklearn.preprocessing import FunctionTransformer
 from src.artifacts import frame_csv, json_bytes, read_json, training_frame_sha256
 from src.calibrate import CALIBRATION_RECIPE, cross_fit_estimator, reliability_diagram, sigmoid_calibrator
 from src.cross_validate import FOLDS_PATH, N_FOLDS, RESULTS_DIR, load_folds, training_with_folds
-from src.data_contract import DATA_DIR, PROJECT_ROOT, DataValidationError, write_new_files
+from src.data_contract import DATA_DIR, FEATURE_COLUMNS, PROJECT_ROOT, DataValidationError, write_new_files
 from src.freeze_model import CLASS_MAPPING, load_frozen_model, runtime_versions, write_estimator_bundle
 from src.metrics import probability_metrics
 from src.policy import ContactPolicy, load_cost_scenario
@@ -138,7 +138,7 @@ def run_study(data_dir, folds_path, comparison_path, output):
         estimator = recipes[winner]()
         if score_kind == "sigmoid":
             estimator = sigmoid_calibrator(estimator)
-        estimator.fit(table, y)
+        estimator.fit(table.loc[:, list(FEATURE_COLUMNS)], y)
         configuration = BLEND_CONFIGURATION if winner == BLEND_NAME else {
             "model_name": specs[winner].family.lower().replace(" ", "_"), "candidate": winner,
         }

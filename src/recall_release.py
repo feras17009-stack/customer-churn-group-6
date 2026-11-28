@@ -1,4 +1,4 @@
-"""Reproduce and freeze the development winner with recall strictly above 80%."""
+"""Rebuild the historical recall-constrained blend. Use src.f1_release for the serving policy."""
 
 import argparse
 from hashlib import sha256

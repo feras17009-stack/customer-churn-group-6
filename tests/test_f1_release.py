@@ -4,7 +4,7 @@ from streamlit.testing.v1 import AppTest
 
 from src.app import load_app_model, score_customer
 from src.artifacts import read_json
-from src.data_contract import PROJECT_ROOT
+from src.data_contract import FEATURE_COLUMNS, PROJECT_ROOT
 from src.f1_release import f1_ranking, use_sigmoid
 from src.tabpfn_study import sha256_of
 
@@ -14,7 +14,9 @@ def test_full_comparison_reproduces_published_f1_winner():
     path = results / "f1-selection" / "report.json"
     report = read_json(path)
     ranking = f1_ranking(read_json(results / "joint-target-tuning.json"))
-    state = load_app_model().decision["development_selection"]
+    serving = load_app_model()
+    state = serving.decision["development_selection"]
+    assert tuple(serving.estimator.feature_names_in_) == FEATURE_COLUMNS
     assert len(ranking) == report["screened_candidates"] == 406
     assert state["report_sha256"] == sha256_of(path)
     assert ranking.iloc[0]["name"] == report["winner"] == state["candidate"]
