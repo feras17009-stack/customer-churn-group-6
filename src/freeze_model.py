@@ -13,6 +13,9 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
 
 from src.artifacts import json_bytes, parse_json_object, read_json, training_frame_sha256
 from src.calibrate import CALIBRATION_RECIPE, build_calibrated
@@ -29,7 +32,8 @@ from src.train_data import load_train
 MODEL_DIR = PROJECT_ROOT / "models"
 MANIFEST_NAME = "freeze_manifest.json"
 MANIFEST_PATH = MODEL_DIR / MANIFEST_NAME
-APP_MANIFEST_PATH = MODEL_DIR / "freeze-v2" / MANIFEST_NAME
+RECALL_MANIFEST_PATH = MODEL_DIR / "freeze-v2" / MANIFEST_NAME
+APP_MANIFEST_PATH = MODEL_DIR / "outreach" / MANIFEST_NAME
 MODEL_NAME = "churn_model.joblib"
 DECISION_NAME = "decision.json"
 SCHEMA_NAME = "input_schema.json"
@@ -39,7 +43,7 @@ BUNDLE_FILES = (MODEL_NAME, DECISION_NAME, SCHEMA_NAME)
 
 @dataclass(frozen=True)
 class FrozenModel:
-    estimator: CalibratedClassifierCV | RecallBlend
+    estimator: CalibratedClassifierCV | RecallBlend | Pipeline
     schema: dict
     decision: dict
     policy: ContactPolicy
@@ -139,8 +143,20 @@ def load_frozen_model(
             installed_versions["python"] = expected_python
     if expected_versions != installed_versions:
         raise DataValidationError("Frozen model requires the Python and library versions in decision.json.")
-    is_blend = decision.get("configuration") == BLEND_CONFIGURATION
-    if is_blend:
+    configuration = decision.get("configuration")
+    is_blend = configuration == BLEND_CONFIGURATION
+    selection = decision.get("development_selection", {})
+    f1_release = selection.get("objective") == "max_f1"
+    recipe = decision.get("calibration_recipe")
+    if f1_release:
+        classical = (isinstance(configuration, dict) and configuration.get("model_name") in
+                     ("random_forest", "logistic_regression", "xgboost", "catboost")
+                     and isinstance(configuration.get("candidate"), str) and configuration["candidate"] == selection.get("candidate"))
+        if (not (classical or is_blend) or recipe not in (None, CALIBRATION_RECIPE)
+                or decision.get("evaluation_scope") != "training_oof"
+                or decision.get("policy", {}).get("threshold") != selection.get("operating_point", {}).get("threshold")):
+            raise DataValidationError("Invalid F1 serving configuration, calibration or development threshold.")
+    elif is_blend:
         if decision.get("calibration_recipe") is not None or decision.get("evaluation_scope") != "training_oof":
             raise DataValidationError("Frozen blend metadata must identify the development-only selection.")
     elif decision.get("configuration") not in [config.as_dict() for config in CONFIGURATIONS] or decision.get("calibration_recipe") != CALIBRATION_RECIPE:
@@ -149,9 +165,27 @@ def load_frozen_model(
     policy = ContactPolicy.from_dict(decision.get("policy"))
     scenario = CostScenario.from_dict(decision.get("cost_scenario"))
     estimator = joblib.load(BytesIO(payloads[MODEL_NAME]))
-    expected_type = RecallBlend if is_blend else CalibratedClassifierCV
+    if f1_release and recipe is None:
+        expected_type = RecallBlend if is_blend else Pipeline
+    else:
+        expected_type = CalibratedClassifierCV if recipe is not None else RecallBlend
     if not isinstance(estimator, expected_type) or not np.array_equal(estimator.classes_, [0, 1]):
         raise DataValidationError("Frozen estimator does not match the configuration and classes 0 and 1.")
+    if f1_release:
+        base = estimator.calibrated_classifiers_[0].estimator if recipe is not None else estimator
+        if is_blend:
+            matched = isinstance(base, RecallBlend)
+        else:
+            from catboost import CatBoostClassifier
+            from xgboost import XGBClassifier
+
+            model = base.named_steps.get("model") if isinstance(base, Pipeline) else None
+            classifier = model.named_steps.get("fit") if isinstance(model, Pipeline) else model
+            supported = {"logistic_regression": LogisticRegression, "random_forest": RandomForestClassifier,
+                         "xgboost": XGBClassifier, "catboost": CatBoostClassifier}
+            matched = isinstance(classifier, supported[configuration["model_name"]])
+        if not matched:
+            raise DataValidationError("The F1 estimator differs from the recorded model family.")
     return FrozenModel(estimator, schema, decision, policy, scenario)
 
 

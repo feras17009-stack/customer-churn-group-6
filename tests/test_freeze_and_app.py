@@ -77,7 +77,7 @@ def test_streamlit_submission_scores_schema_defaults(fixture_manifest, monkeypat
     assert not app.exception
     app.button[0].click().run()
     assert not app.exception
-    assert app.metric[0].label == "Estimated churn probability"
+    assert app.metric[0].label == "Estimated churn risk score"
     assert app.metric[0].value.endswith("%")
     assert len(app.success) + len(app.info) == 1
 

@@ -24,6 +24,11 @@ def score_customer(frozen: FrozenModel, values: Mapping[str, object]) -> tuple[f
     return float(probabilities[0]), bool(contact_decisions(probabilities, frozen.policy)[0])
 
 
+def load_app_model() -> FrozenModel:
+    manifest = Path(os.getenv("CHURN_FREEZE_MANIFEST", str(APP_MANIFEST_PATH)))
+    return load_frozen_model(manifest, allow_python_patch_difference=True)
+
+
 def format_decision(probability: float, policy: ContactPolicy) -> tuple[str, str | None]:
     if policy.policy_type != "threshold":
         return ("Contact everyone." if policy.policy_type == "contact_all" else "Contact no one."), None
@@ -34,7 +39,7 @@ def format_decision(probability: float, policy: ContactPolicy) -> tuple[str, str
         relation = "equal to"
     else:
         relation = "below" if probability < policy.threshold else "above"
-    return rule, f"At full precision the probability is {relation} the threshold. The displayed percentages are rounded."
+    return rule, f"At full precision the score is {relation} the threshold. The displayed percentages are rounded."
 
 
 def _widget(field, values):
@@ -57,18 +62,17 @@ def _widget(field, values):
 def main() -> None:
     st.set_page_config(page_title="Customer churn estimate", layout="wide")
     st.title("Customer churn estimate")
-    st.write("Enter a customer's account and services to estimate churn and apply the frozen outreach policy.")
-    manifest = Path(os.getenv("CHURN_FREEZE_MANIFEST", str(APP_MANIFEST_PATH)))
+    st.write("Enter a customer's account and services to estimate churn risk and see the outreach decision.")
     try:
-        frozen = load_frozen_model(manifest, allow_python_patch_difference=True)
+        frozen = load_app_model()
     except FileNotFoundError:
         st.error("The frozen model bundle is unavailable. Place the reviewed model, schema, decision file and manifest in the models directory.")
         return
     except (OSError, ValueError) as error:
         st.error(f"The frozen model bundle failed verification. {error}")
         return
-    if frozen.decision.get("evaluation_scope") == "training_oof":
-        st.caption("CatBoost and Random Forest blend · Threshold selected on IBM Telco development folds.")
+    st.caption("Educational project. The outreach model and cutoff were selected on IBM Telco development folds. "
+               "An independent cohort is needed to validate these risk scores.")
 
     fields = {field["name"]: field for field in frozen.schema["fields"]}
     groups = (
@@ -88,7 +92,7 @@ def main() -> None:
         except ValueError as error:
             st.error(f"Check the customer details. {error}")
             return
-        st.metric("Estimated churn probability", f"{probability:.1%}")
+        st.metric("Estimated churn risk score", f"{probability:.1%}")
         if contact:
             st.success("Contact this customer")
         else:
@@ -97,7 +101,6 @@ def main() -> None:
         st.write(rule)
         if detail:
             st.caption(detail)
-        st.caption(f"{frozen.decision['freeze_id']} · IBM Telco snapshot estimates")
 
 
 if __name__ == "__main__":

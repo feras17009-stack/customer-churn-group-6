@@ -2,6 +2,8 @@
 
 **SIC capstone · Project Crew · Group 6 · November–December 2026**
 
+The original protocol below records the baseline design. The [final implementation and change log](#final-implementation-and-change-log) records the completed experiments, serving objective and release evidence.
+
 Build a reproducible Python project that estimates the probability of churn for a customer in the IBM Telco Customer Churn dataset. Compare four classifiers, calibrate the selected model, and show its probability and decision in a Streamlit app. The dataset is a static snapshot. Describe results as performance on this sample and identify future forecasting accuracy and financial impact as open questions.
 
 ## Instructions for the implementing AI
@@ -125,3 +127,11 @@ Automate checks in `tests/` with pytest: checksum/schema and blank-charge rule a
 | `notebooks/tutorial.ipynb` | Majed integrates the worked example. Jarallah runs it from a clean kernel without access to holdout labels. |
 
 Mohammed confirms that all four deliverables open, the numbers match the frozen results, and the Slack and email submissions are recorded. Use Dec 4 only if the internal Dec 3 target slips.
+
+## Final implementation and change log
+
+1. **Baseline.** Eight fixed settings across logistic regression, Random Forest, XGBoost and CatBoost were compared by mean fold average precision and the one-standard-error rule. Sigmoid increased XGBoost mean outer-fold Brier from 0.13387 to 0.13523. This protocol produced the single historical XGBoost holdout evaluation. [Baseline evidence](results/calibration/report.json)
+2. **Search expansion.** To investigate the gap to the business targets, the team added TabPFN-3.5 as a fifth family and screened 62 additional settings, including stacks, feature and weighting variants. The search combined 72 model or stack configurations with 334 blends for 406 comparisons. Representatives for the historical blend grid were chosen on the recall-oriented objective. These comparisons do not exhaust all possible mixtures. [Search results](results/joint-target-tuning.json)
+3. **Outreach objective.** The earlier constrained policy maximized precision subject to recall strictly above 80%. A 75% Random Forest and 25% CatBoost log-odds blend achieved 53.60% precision and 80.13% recall. The final requirement uses a single metric, positive-class F1, to select both model and cutoff. At its best threshold of 32.2359%, the top Random Forest scored 0.6487 F1, 56.78% precision and 75.65% recall. The business targets of 60% precision and 80% recall are reported separately. [F1 ranking](results/f1-selection/f1_ranking.csv)
+4. **Model and blend calibration.** Five inner stratified folds fitted sigmoid inside each outer training block. Both raw and sigmoid scores were evaluated on identical outer customers. Sigmoid raised mean Brier and reduced maximum pooled F1 for both the winning forest and the former blend. Streamlit serves the forest’s original risk score. The pooled model and threshold selection remains a development estimate. A fresh labeled cohort is required for independent evaluation. [Paired evidence and reliability diagrams](results/f1-selection/)
+5. **Serving and reproduction.** Streamlit and the tutorial share the verified manifest, input validation, scoring and full-precision policy. The tutorial also explains the blend and historical XGBoost holdout. Fresh reproduction directories protect the recorded results. CI exercises the bundle, app, tutorial and tests on Python 3.11.9 on Linux. [Run instructions](README.md)

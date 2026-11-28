@@ -4,3 +4,4 @@
 /models/**/*.joblib binary
 /results/**/*.csv text eol=lf
 /results/joint-target-tuning.json text eol=lf
+/results/f1-selection/report.json text eol=lf

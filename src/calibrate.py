@@ -26,11 +26,20 @@ CALIBRATION_RECIPE = {"method": "sigmoid", "ensemble": False, "inner_folds": N_F
 
 
 def build_calibrated(config: ModelConfiguration) -> CalibratedClassifierCV:
+    return sigmoid_calibrator(config.build())
+
+
+def sigmoid_calibrator(estimator) -> CalibratedClassifierCV:
     inner = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=SPLIT_SEED)
-    return CalibratedClassifierCV(estimator=config.build(), method="sigmoid", ensemble=False, cv=inner)
+    return CalibratedClassifierCV(estimator=estimator, method="sigmoid", ensemble=False, cv=inner)
 
 
 def cross_fit_calibration(train: pd.DataFrame, folds: pd.DataFrame, config: ModelConfiguration) -> tuple[pd.DataFrame, pd.DataFrame]:
+    return cross_fit_estimator(train, folds, config.build)
+
+
+def cross_fit_estimator(train, folds, build_estimator):
+    """Fit the base model and sigmoid entirely inside each outer training block."""
     ordered, target, membership = training_with_folds(train, folds)
     features = ordered.loc[:, list(FEATURE_COLUMNS)]
     baseline_scores = np.empty(len(ordered), dtype=float)
@@ -42,8 +51,9 @@ def cross_fit_calibration(train: pd.DataFrame, folds: pd.DataFrame, config: Mode
         if min(np.count_nonzero(y_fit == value) for value in (0, 1)) < N_FOLDS:
             raise DataValidationError("Each outer training fold needs at least five rows of each class for inner calibration.")
         x_fit, x_valid = features.loc[~valid], features.loc[valid]
-        baseline = config.build().fit(x_fit, y_fit)
-        calibrated = build_calibrated(config).fit(x_fit, y_fit)
+        calibrated = sigmoid_calibrator(build_estimator()).fit(x_fit, y_fit)
+        # ensemble=False refits this same base estimator on the full outer training block.
+        baseline = calibrated.calibrated_classifiers_[0].estimator
         baseline_scores[valid] = churn_probabilities(baseline, x_valid)
         calibrated_scores[valid] = churn_probabilities(calibrated, x_valid)
         before = probability_metrics(target[valid], baseline_scores[valid])
@@ -59,7 +69,7 @@ def cross_fit_calibration(train: pd.DataFrame, folds: pd.DataFrame, config: Mode
     return oof, pd.DataFrame(metrics)
 
 
-def _reliability(oof: pd.DataFrame) -> tuple[pd.DataFrame, bytes]:
+def reliability_diagram(oof: pd.DataFrame, title="Reliability on outer training validation folds") -> tuple[pd.DataFrame, bytes]:
     target = oof["y_true"].to_numpy()
     records = []
     fig = Figure(figsize=(8, 7), layout="constrained")
@@ -81,7 +91,7 @@ def _reliability(oof: pd.DataFrame) -> tuple[pd.DataFrame, bytes]:
         observed = [row for row in rows if row["customers"]]
         rates.plot([row["mean_probability"] for row in observed], [row["observed_churn"] for row in observed], "o-", color=color, label=label)
         counts.bar((np.arange(10) + 0.5) / 10 + (index - 0.5) * 0.037, [row["customers"] for row in rows], width=0.037, color=color, label=label)
-    rates.set(title="Reliability on outer training validation folds", ylabel="Observed churn fraction", xlim=(0, 1), ylim=(0, 1))
+    rates.set(title=title, ylabel="Observed churn fraction", xlim=(0, 1), ylim=(0, 1))
     rates.legend()
     counts.set(xlabel="Predicted churn probability", ylabel="Customers per bin")
     counts.legend()
@@ -104,7 +114,7 @@ def write_calibration(
     oof, paired = cross_fit_calibration(train, folds, config)
     selected = select_policy(oof, scenario)
     operating_point = _operating_point(oof, scenario, selected)
-    bins, reliability = _reliability(oof)
+    bins, reliability = reliability_diagram(oof)
     brier_difference = float(paired["brier_difference"].mean())
     ap_difference = float(paired["ap_difference"].mean())
     sensitivity = []

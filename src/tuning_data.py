@@ -29,9 +29,12 @@ def training_inputs():
     folds = load_folds(train)
     table, y, membership = training_with_folds(train, folds)
     x = prepare_features(table)
+    return train, folds, x, y, membership, training_context(train, membership)
+
+
+def training_context(train, membership):
     data_digest = training_frame_sha256(train)
-    context = sha256(data_digest.encode() + membership.astype("<i8").tobytes()).hexdigest()
-    return train, folds, x, y, membership, context
+    return sha256(data_digest.encode() + membership.astype("<i8").tobytes()).hexdigest()
 
 
 def alternatives(x: pd.DataFrame):

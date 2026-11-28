@@ -1,0 +1,132 @@
+{
+  "objective": "max_f1",
+  "selection_rule": "Maximize pooled positive-class F1 over candidate and threshold. Break equal F1 by precision, then candidate name. For tied thresholds use higher precision, then higher threshold.",
+  "scope": "Development selection on pooled outer folds. Outer validation labels never train the fitted sigmoid or its estimator. The same folds select the model and cutoff. A fresh independent cohort is required.",
+  "screened_candidates": 406,
+  "screened_winner": "rf_raw_d8_l12_f0.6_None",
+  "winner": "rf_raw_d8_l12_f0.6_None",
+  "customers": 5634,
+  "positives": 1495,
+  "outer_folds": 5,
+  "calibration_recipe_tested": {
+    "method": "sigmoid",
+    "ensemble": false,
+    "inner_folds": 5,
+    "shuffle": true,
+    "seed": 42
+  },
+  "calibration_rule": "Use sigmoid only if mean paired outer-fold Brier decreases and pooled maximum F1 is at least as high as raw.",
+  "comparison_sha256": "ddc57edecf9c8e0f21901fb38902fb5c630cd1b6b3c9874f53c98ef963b2b9b3",
+  "folds_sha256": "c603ef550e888ed10e4e286294e1ce71c13b3a0231d879778adef87ed8fc4442",
+  "training_and_folds_sha256": "594947de71349ce6733795abf91813344a43372dc2dcae49067b39f827f47376",
+  "calibration": {
+    "rf_raw_d8_l12_f0.6_None": {
+      "raw": {
+        "average_precision": 0.6608612373388068,
+        "roc_auc": 0.8456879297262924,
+        "brier": 0.13434396535203685,
+        "operating_point": {
+          "threshold": 0.32235929798316115,
+          "customers": 5634,
+          "positives": 1495,
+          "contacted": 1992,
+          "confusion_matrix": {
+            "tn": 3278,
+            "fp": 861,
+            "fn": 364,
+            "tp": 1131
+          },
+          "precision": 0.5677710843373494,
+          "recall": 0.7565217391304347,
+          "f1": 0.6486951534270147
+        }
+      },
+      "sigmoid": {
+        "average_precision": 0.6607317369673826,
+        "roc_auc": 0.8453781268155671,
+        "brier": 0.13542752506152114,
+        "operating_point": {
+          "threshold": 0.2616995256076688,
+          "customers": 5634,
+          "positives": 1495,
+          "contacted": 1996,
+          "confusion_matrix": {
+            "tn": 3274,
+            "fp": 865,
+            "fn": 364,
+            "tp": 1131
+          },
+          "precision": 0.5666332665330661,
+          "recall": 0.7565217391304347,
+          "f1": 0.6479518762532226
+        }
+      },
+      "mean_outer_brier_raw": 0.13434423393580525,
+      "mean_outer_brier_sigmoid": 0.13542771676618492,
+      "mean_paired_brier_change": 0.001083482830379695,
+      "adopted_score": "raw"
+    },
+    "blend_log_odds_124": {
+      "raw": {
+        "average_precision": 0.6609963565987614,
+        "roc_auc": 0.8462192974730134,
+        "brier": 0.13421833014270806,
+        "operating_point": {
+          "threshold": 0.2946271968291538,
+          "customers": 5634,
+          "positives": 1495,
+          "contacted": 2130,
+          "confusion_matrix": {
+            "tn": 3174,
+            "fp": 965,
+            "fn": 330,
+            "tp": 1165
+          },
+          "precision": 0.5469483568075117,
+          "recall": 0.7792642140468228,
+          "f1": 0.6427586206896552
+        }
+      },
+      "sigmoid": {
+        "average_precision": 0.6609573472506954,
+        "roc_auc": 0.8458529316938721,
+        "brier": 0.13540885996858365,
+        "operating_point": {
+          "threshold": 0.21348191862320878,
+          "customers": 5634,
+          "positives": 1495,
+          "contacted": 2244,
+          "confusion_matrix": {
+            "tn": 3096,
+            "fp": 1043,
+            "fn": 294,
+            "tp": 1201
+          },
+          "precision": 0.535204991087344,
+          "recall": 0.8033444816053512,
+          "f1": 0.6424177587590265
+        }
+      },
+      "mean_outer_brier_raw": 0.1342185884299886,
+      "mean_outer_brier_sigmoid": 0.1354090509444251,
+      "mean_paired_brier_change": 0.0011904625144365188,
+      "adopted_score": "raw"
+    }
+  },
+  "served_scores": "raw",
+  "operating_point": {
+    "threshold": 0.32235929798316115,
+    "customers": 5634,
+    "positives": 1495,
+    "contacted": 1992,
+    "confusion_matrix": {
+      "tn": 3278,
+      "fp": 861,
+      "fn": 364,
+      "tp": 1131
+    },
+    "precision": 0.5677710843373494,
+    "recall": 0.7565217391304347,
+    "f1": 0.6486951534270147
+  }
+}

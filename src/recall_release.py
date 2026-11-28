@@ -9,7 +9,7 @@ import numpy as np
 from src.artifacts import read_json, training_frame_sha256
 from src.cross_validate import N_FOLDS, RESULTS_DIR
 from src.data_contract import DATA_DIR, DataValidationError
-from src.freeze_model import APP_MANIFEST_PATH, CLASS_MAPPING, load_frozen_model, runtime_versions, write_estimator_bundle
+from src.freeze_model import RECALL_MANIFEST_PATH, CLASS_MAPPING, load_frozen_model, runtime_versions, write_estimator_bundle
 from src.policy import ContactPolicy, load_cost_scenario
 from src.preprocessing import churn_probabilities
 from src.recall_blend import BLEND_CONFIGURATION, BLEND_MEMBERS, BLEND_NAME, RecallBlend
@@ -81,7 +81,7 @@ def freeze_recall_release(report_path: Path, output_dir: Path) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, default=RESULTS_DIR / "joint-target-tuning.json")
-    parser.add_argument("--model-dir", type=Path, default=APP_MANIFEST_PATH.parent)
+    parser.add_argument("--model-dir", type=Path, default=RECALL_MANIFEST_PATH.parent)
     args = parser.parse_args()
     try:
         manifest = freeze_recall_release(args.report, args.model_dir)
